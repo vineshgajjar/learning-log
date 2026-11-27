@@ -2,6 +2,32 @@
 
 Daily notes while learning SQL, Python and Power BI on Canadian and US financial statement data.
 
+## 2026-11-27 · Task 3 · Aggregates and GROUP BY
+- **Learned:** COUNT(*), COUNT(column), COUNT(DISTINCT), SUM, AVG, MIN, MAX; GROUP BY on one and two columns; processing order FROM → WHERE → GROUP BY → aggregates → SELECT → ORDER BY → LIMIT; flows can be summed across years, snapshots can't; MIN/MAX work on text and YYYY-MM-DD dates; 52/53-week fiscal years (INTC, NVDA).
+- **Built:** day03_aggregates.sql (Parts A–C, timed practice 82/100)
+- **Broke / fixed:**
+  - OR instead of AND summed 45 rows (all JPM line items + every company's net income) instead of JPM's 5. **Fix:** AND narrows, OR widens; check the input with COUNT(*) before trusting a SUM.
+  - Reused aliases in the same SELECT (total_rows - rows_with_data) gave "no such column". **Fix:** SELECT builds all columns at once, so repeat the expressions: COUNT(*) - COUNT(value).
+  - Expected OFFSET 1 on an aggregate to drop a year from the calculation. **Fix:** WHERE trims the input; LIMIT/OFFSET trim the output (aggregate + OFFSET 1 = 0 rows).
+  - Queried period_end when the question was about filed_date. **Fix:** check the column the question names before writing SELECT.
+  - Assumed period_end = '2025-12-31' covered every December year-end; Intel was missing (2025-12-27). **Fix:** filter years with fiscal_year, not period_end.
+  - Put fiscal_year next to SUM with GROUP BY company, so 2021 appeared next to a 5-year total. **Fix:** every SELECT column is in an aggregate or GROUP BY; use MIN/MAX(fiscal_year) for the range.
+  - GROUP BY fiscal_year when the question said "for each company" (JPM appeared twice). **Fix:** GROUP BY the words after "for each"; repeated labels mean the wrong grouping.
+- **Resolved:** OFFSET, flagged in the tasks 1–2 test (15/15 in timed practice).
+- **Still confused about:** choosing the GROUP BY column under time pressure.
+- **LinkedIn post idea:** "My SQL query answered the wrong question, and SQLite didn't complain."
+
+
+## 2026-10-27 · Test · Tasks 1–2
+- **Result:** 36 → 67 → 83/100 (passed on the second retest)
+- **Broke / fixed:**
+  - Unquoted text values (net_income, revenue). **Fix:** column names have no quotes; text values inside them do.
+  - Used line_item instead of value. **Fix:** line_item = what (filter on it); value = how much (show, calculate, sort).
+  - ORDER BY line_item after filtering on one line item. **Fix:** sort by what the question ranks: value for highest/lowest, fiscal_year for newest/oldest.
+- **Still confused about:** OFFSET. LIMIT 1 OFFSET 1 = second row.
+- **LinkedIn post idea:** "I scored 36% on my first SQL test. Three rules got me to 83%."
+
+
 ## 2026-10-19 · Task 2 · Sorting and shaping results
 - **Learned:** ORDER BY (multiple levels, ASC/DESC), LIMIT/OFFSET, DISTINCT on several columns, ROUND, ABS, CAST, typeof, UPPER, LENGTH, SUBSTR, REPLACE, ||.
 - **Built:** day02_order_by_limit.sql
