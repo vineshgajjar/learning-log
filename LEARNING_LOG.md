@@ -2,6 +2,13 @@
 
 Daily notes while learning SQL, Python and Power BI on Canadian and US financial statement data.
 
+## 2026-12-01 · Task 3 · GROUP BY retest 2 of 2
+
+- **Resolved:** GROUP BY weak spot closed. Grouped by company correctly on the first try (5 rows, as predicted).
+- **Broke-fixed:** `ROUND(MIN(value)/1e9)` was missing `, 1`, so it rounded to whole billions. I also missed the "sort" part of the question. Reread the question before running.
+- **Learned:** Aggregates work in ORDER BY because it runs after them. Sort on `MAX(value)`, not the rounded alias, to avoid false ties.
+
+
 ## 2026-11-27 · Task 3 · Aggregates and GROUP BY
 - **Learned:** COUNT(*), COUNT(column), COUNT(DISTINCT), SUM, AVG, MIN, MAX; GROUP BY on one and two columns; processing order FROM → WHERE → GROUP BY → aggregates → SELECT → ORDER BY → LIMIT; flows can be summed across years, snapshots can't; MIN/MAX work on text and YYYY-MM-DD dates; 52/53-week fiscal years (INTC, NVDA).
 - **Built:** day03_aggregates.sql (Parts A–C, timed practice 82/100)

@@ -273,8 +273,21 @@ GROUP BY line_item;
 
 
 
+/* ============================================
+   Retest 2 of 2: choosing the GROUP BY column (2026-12-01)
+   ============================================ */
+-- Expected rows: 5 rows one for each company. 4 columns : company, best_ni_bn, worst_ni_bn, and years
 
+SELECT	company ,
+		ROUND(MAX(value)/1e9,1) AS best_ni_bn,
+		ROUND(MIN(value)/1e9,1) AS worst_ni_bn,
+		COUNT(fiscal_year) AS years
+FROM financials_clean 
+WHERE line_item ='net_income'
+GROUP BY company
+ORDER BY MAX(value) DESC; -- safer: sorts on the full value (rule 30)
 
+-- ORDER BY best_ni_bn DESC;   -- works, but sorts on the rounded value (ties possible)
 
 
 
