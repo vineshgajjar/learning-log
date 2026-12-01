@@ -215,6 +215,19 @@ FROM financials_clean
 WHERE line_item ='cash_from_operations'
 GROUP BY fiscal_year;
 
+
+-- Q2 corrected (original attempt grouped by fiscal_year: wrong, JPM and NVDA repeated)
+--Prediction : 5 rows, each company once, JPM on top
+SELECT 	company, 
+		COUNT(fiscal_year ) AS n_years,
+		ROUND(MAX(value)/1e9,1) AS max_cfo_bn
+FROM financials_clean 
+WHERE line_item = 'cash_from_operations'
+GROUP BY company 
+ORDER BY max_cfo_bn DESC;
+
+
+
 --Q3:
 --Q3 prediction : two columns : fiscal year and revenue_bn ; since we have limit 2, there will be only 2 rows. and order is desc. so it will be from highest to lowest order.and due to offset it will be second highest and third highest. row 1 : 2024 60.9 , row 2: 2023 : 27.0
 
@@ -227,10 +240,12 @@ ORDER BY value DESC
 LIMIT 2 OFFSET 1;
 
 
+
 --Q4: 
 --Bugs : 
 --Bug 1) Group by should be years, since we are squashing all the years revenue into one math aggregate which is sum
 --Bug 2) OR company ='INTC' should not be there. We want the total revenue for all companies. With this syntax, it will check that it should ve revenue or intc. so it might total up all line items of intc, and all revenue line item of all companies. 
+-- Correction: GROUP BY company was right. The real bug 1 was the bare fiscal_year column (fixed with MIN/MAX).
 
 SELECT 	company , 
 		MIN(fiscal_year) AS min_fy,
