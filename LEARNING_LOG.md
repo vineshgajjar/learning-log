@@ -2,6 +2,15 @@
 
 Daily notes while learning SQL, Python and Power BI on Canadian and US financial statement data.
 
+## 2026-12-07 · Task 4 · HAVING, NULLs, CASE WHEN
+
+- **Learned:** WHERE filters rows, HAVING filters groups; written vs processing order; IN and BETWEEN; IS NULL / IS NOT NULL; COUNT(*) vs COUNT(col); COALESCE; CASE WHEN; counting with COUNT(CASE … THEN 1 END).
+- **Built:** day04_having_nulls_case.sql, plus a `mini` test table with one NULL and one missing row.
+- **Broke / fixed:** `HAVING SUM(value)/1e9 > 200e9` mixed billions and dollars and returned 0 rows. Fix: compare dollars with dollars. A 0-row check proved nothing until I ran a `= 5` version that returned 25.
+- **Resolved:** GROUP BY can't show a bucket with no rows. A missing row and a NULL value need different checks.
+- **Still confused:** putting an aggregate in HAVING under time pressure; COUNT vs SUM with ELSE 0. Timed practice 64/100, retest pending.
+- **LinkedIn idea:** "A missing number isn't a zero": the same data gave an average of 54 or 36.
+
 ## 2026-12-01 · Task 3 · GROUP BY retest 2 of 2
 
 - **Resolved:** GROUP BY weak spot closed. Grouped by company correctly on the first try (5 rows, as predicted).
