@@ -418,3 +418,155 @@ FROM financials_clean
 WHERE line_item = 'net_income'
 GROUP BY company
 ORDER BY loss_years_fix1 DESC, company;
+
+
+
+/* ============================================
+   Task 4 · Retest of weak spots (2026-12-08) · closed book · 20 min
+   Score: 61/100 within time (71 if Q4 counted; Q4 finished at 24 min).
+   Weak spot 1 (HAVING needs an aggregate): passed.
+   Weak spot 2 (GROUP BY column): passed.
+   Weak spot 3 (COUNT vs SUM with ELSE 0): not passed. Retest next session.
+   ============================================ */
+
+--Q1 (19/25): for each fiscal year, highest net income (bn, 1 dp), keep years above 50 bn, oldest first
+--Original (wrong: company is a bare column, not in GROUP BY or an aggregate, and not asked for;
+--columns not in the question's order)
+/*
+SELECT	company ,
+		ROUND(MAX(value)/1e9,1) AS max_ni_bn,
+		fiscal_year 
+FROM financials_clean 
+WHERE line_item ='net_income'
+GROUP BY		fiscal_year
+HAVING MAX(value)>50e9
+ORDER BY fiscal_year ASC ;
+*/
+
+--Correct query (2026-12-08)
+SELECT	fiscal_year,
+		ROUND(MAX(value)/1e9, 1) AS max_ni_bn
+FROM financials_clean
+WHERE line_item = 'net_income'
+GROUP BY fiscal_year
+HAVING MAX(value) > 50e9
+ORDER BY fiscal_year;
+
+
+--Q2 (19/25): predict COUNT vs SUM, with and without ELSE 0, on t2
+--My answer: A 1,1,1,1 · B 2,2,2,2 · C 0,0,0,0
+--Wrong cells: A c1, C c1, C c4.
+--  c1 = COUNT(... ELSE 0): the 0s are real values, so COUNT counts every row (A = 4, C = 2).
+--  c4 = SUM(... THEN 1 END): C has no positives, so SUM of only NULLs = NULL, not 0.
+--Correct:
+--  company | c1 | c2 | c3 | c4
+--  A       | 4  | 1  | 1  | 1
+--  B       | 2  | 2  | 2  | 2
+--  C       | 2  | 0  | 0  | NULL
+--Rule: COUNT goes with no ELSE; SUM goes with ELSE 0.
+
+--Proof: build t2 and run the query
+DROP TABLE IF EXISTS t2;
+CREATE TABLE t2 (company TEXT, value REAL);
+INSERT INTO t2 VALUES
+('A', -5), ('A', 0), ('A', 8), ('A', NULL),
+('B', 3), ('B', 7),
+('C', -2), ('C', NULL);
+
+SELECT	company,
+		COUNT(CASE WHEN value > 0 THEN 1 ELSE 0 END) AS c1,
+		COUNT(CASE WHEN value > 0 THEN 1 END)        AS c2,
+		SUM(CASE WHEN value > 0 THEN 1 ELSE 0 END)   AS c3,
+		SUM(CASE WHEN value > 0 THEN 1 END)          AS c4
+FROM t2
+GROUP BY company
+ORDER BY company;
+
+
+--Q3 (23/30): find the bugs. Goal: each company's average total_equity (bn, 1 dp), keep averages above 100 bn, highest first
+--Query given in the question:
+/*
+SELECT fiscal_year, company, ROUND(AVG(value)/1e9, 1) AS avg_equity_bn
+FROM financials_clean
+WHERE line_item = 'total_equity'
+  AND value > 100e9
+GROUP BY fiscal_year
+ORDER BY avg_equity_bn DESC;
+*/
+--Bugs, classified:
+--  1. GROUP BY fiscal_year       -> SILENT: the question says "for each company".
+--  2. AND value > 100e9 in WHERE -> SILENT: drops individual years before AVG runs, so the average changes.
+--                                   The condition is about the average, so it goes in HAVING AVG(value) > 100e9.
+--  3. company in SELECT          -> SILENT in SQLite, ERROR in PostgreSQL: bare column with GROUP BY fiscal_year.
+--  4. ORDER BY avg_equity_bn     -> SILENT: sorts on the rounded alias, possible false ties (rule 30). I missed this one.
+
+--My fix (wrong: still sorted by the rounded alias)
+/*
+SELECT 	company, 
+		ROUND(AVG(value)/1e9, 1) AS avg_equity_bn
+FROM financials_clean
+WHERE line_item = 'total_equity'
+GROUP BY company 
+HAVING AVG(value)>100e9
+ORDER BY avg_equity_bn DESC;
+*/
+
+--Correct query (2026-12-08)
+SELECT	company,
+		ROUND(AVG(value)/1e9, 1) AS avg_equity_bn
+FROM financials_clean
+WHERE line_item = 'total_equity'
+GROUP BY company
+HAVING AVG(value) > 100e9
+ORDER BY AVG(value) DESC;
+
+
+--Q4 (0/20 within time; 10/20 if counted): why is HAVING value < 0 unreliable for "at least one loss year"? Two correct HAVING lines.
+--My answer (written after the 20 minutes): HAVING needs an aggregate; use MIN(value) < 0. Second line not known.
+--Correct explanation: HAVING value < 0 runs without an error. value is a bare column, so SQLite tests one
+--row per company, not all five. A company with one loss year can pass or fail depending on which row is picked.
+--Silent error.
+
+--Line 1: the worst year is a loss (my answer, correct)
+SELECT company
+FROM financials_clean
+WHERE line_item = 'net_income'
+GROUP BY company
+HAVING MIN(value) < 0;
+
+--Line 2: count the loss years; at least one (weak spot 3)
+--(SUM(CASE WHEN value < 0 THEN 1 ELSE 0 END) > 0 also works)
+SELECT company
+FROM financials_clean
+WHERE line_item = 'net_income'
+GROUP BY company
+HAVING COUNT(CASE WHEN value < 0 THEN 1 END) >= 1;
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

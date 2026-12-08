@@ -11,6 +11,7 @@ Daily notes while learning SQL, Python and Power BI on Canadian and US financial
 - **Still confused:** putting an aggregate in HAVING under time pressure; COUNT vs SUM with ELSE 0. Timed practice 64/100, retest pending.
 - **LinkedIn idea:** "A missing number isn't a zero": the same data gave an average of 54 or 36.
 
+
 ## 2026-12-01 · Task 3 · GROUP BY retest 2 of 2
 
 - **Resolved:** GROUP BY weak spot closed. Grouped by company correctly on the first try (5 rows, as predicted).
