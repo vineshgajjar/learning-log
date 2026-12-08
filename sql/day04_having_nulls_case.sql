@@ -544,29 +544,97 @@ HAVING COUNT(CASE WHEN value < 0 THEN 1 END) >= 1;
 
 
 
+/* ============================================
+   Task 4 · Retest 2: weak spot 3, COUNT vs SUM (2026-12-08) · 12 min
+   Score: 50/100 within time (finished at 18 min; 58 if Q3 counted).
+   Weak spot 3 still open. Retest 3 next session.
+   Concept errors: COUNT of nothing = 0 (not NULL); SUM needs ELSE 0; COUNT(... ELSE 0) is not a fix.
+   Slips: two copying errors from working to answer (X e, Y a).
+   ============================================ */
 
 
+--Q1 (30/40): predict a, b, c, d, e, f on t3 (X: 4, NULL, -1; Y: NULL, NULL)
+--My answer (worked in Excel):
+--  company | a | b    | c | d    | e | f
+--  X       | 3 | 2    | 3 | 1    | 3 | 3
+--  Y       | 3 | NULL | 2 | NULL | 2 | NULL
+--Wrong cells:
+--  X e = 1, not 3   (SLIP: my working said 0 + 1 + 0 = 1)
+--  Y a = 2, not 3   (SLIP: Y has only 2 rows)
+--  Y b = 0, not NULL (CONCEPT: COUNT never returns NULL; COUNT of nothing = 0)
+--Correct:
+--  company | a | b | c | d    | e | f
+--  X       | 3 | 2 | 3 | 1    | 1 | 3
+--  Y       | 2 | 0 | 2 | NULL | 2 | NULL
+
+--Proof:
+DROP TABLE IF EXISTS t3;
+CREATE TABLE t3 (company TEXT, value REAL);
+INSERT INTO t3 VALUES ('X', 4), ('X', NULL), ('X', -1), ('Y', NULL), ('Y', NULL);
+
+SELECT	company,
+		COUNT(*)                                       AS a,
+		COUNT(value)                                   AS b,
+		COUNT(CASE WHEN value < 0 THEN 1 ELSE 0 END)   AS c,
+		SUM(CASE WHEN value < 0 THEN 1 END)            AS d,
+		SUM(CASE WHEN value IS NULL THEN 1 ELSE 0 END) AS e,
+		SUM(value)                                     AS f
+FROM t3
+GROUP BY company
+ORDER BY company;
 
 
+--Q2 (20/30): for each company, count net income years above 10 bn with COUNT and with SUM, plus total years, A→Z
+--Original (wrong, CONCEPT: SUM without ELSE 0; worked only because every company has a year above 10 bn.
+--A company with none would show NULL instead of 0.)
+/*
+SELECT	company ,
+		COUNT(CASE WHEN value>10e9 THEN 1 END) AS above_10bn_count,
+		SUM(CASE WHEN value>10e9 THEN 1 END) AS above_10bn_sum,
+		COUNT(*) AS total_years
+FROM		financials_clean  
+WHERE line_item ='net_income'
+GROUP BY company 
+ORDER BY company ASC;
+*/
+
+--Correct query (2026-12-08)
+SELECT	company,
+		COUNT(CASE WHEN value > 10e9 THEN 1 END)       AS above_10bn_count,
+		SUM(CASE WHEN value > 10e9 THEN 1 ELSE 0 END)  AS above_10bn_sum,
+		COUNT(*) AS total_years
+FROM financials_clean
+WHERE line_item = 'net_income'
+GROUP BY company
+ORDER BY company;
 
 
+--Q3 (0/30, written after the 12 minutes): JPM shows loss_years = NULL. Which expression, why, and two fixes?
+--My answer (wrong, CONCEPT):
+/*
+ * 1: COUNT(CASE WHEN value<0 THEN 1 END) AS loss_years
+ * in this since all the years net income is > 0, but those will be NULL, and since there is no loss
+ * year there will not be a single 0, all the 5 rows for each year will be NULL, and so NULL counting Null is Null. 
+ * 
+ * 2: 
+ * Way 1: COUNT(CASE WHEN value<0 THEN 1 ELSE 0 END) AS loss_years
+ * Way 2: SUM(CASE WHEN value<0 then 1 ELSE 0 END) as loss_years
+ */
+--What was wrong:
+--  Part 1: COUNT(CASE ... THEN 1 END) gives 0, not NULL. COUNT never returns NULL.
+--  Way 1: COUNT(... ELSE 0) counts every row, so JPM would show 5. That's the trap, not a fix.
+--  Way 2: correct.
+--Correct answer:
+--  1. The NULL came from SUM(CASE WHEN value < 0 THEN 1 END). JPM had no loss years, so every row's
+--     CASE gave NULL, and SUM of only NULLs = NULL.
+--  2. Fixes:
+--     SUM(CASE WHEN value < 0 THEN 1 ELSE 0 END)          give SUM real 0s to add
+--     COUNT(CASE WHEN value < 0 THEN 1 END)               COUNT of nothing = 0
+--     (COALESCE(SUM(CASE WHEN value < 0 THEN 1 END), 0) also works)
 
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+--ONE PATTERN PER JOB (from now on):
+--  Count matching rows:  COUNT(CASE WHEN ... THEN 1 END)            never write ELSE inside COUNT
+--  Add up amounts:       SUM(CASE WHEN ... THEN value ELSE 0 END)   never SUM without ELSE 0
+--  COUNT never returns NULL. SUM, AVG, MIN, MAX of nothing return NULL.
 
