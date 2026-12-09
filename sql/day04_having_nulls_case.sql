@@ -638,3 +638,71 @@ ORDER BY company;
 --  Add up amounts:       SUM(CASE WHEN ... THEN value ELSE 0 END)   never SUM without ELSE 0
 --  COUNT never returns NULL. SUM, AVG, MIN, MAX of nothing return NULL.
 
+/* ============================================
+   Task 4 · Retest 3: weak spot 3, COUNT vs SUM (2026-12-08) · 12 min
+   Score: 92/100. PASSED. Weak spot 3 closed.
+   Concept error: counted the NULL row in COUNT(value) (Q1, P's a).
+   ============================================ */
+
+
+--Q1 (36/40): predict a, b, c, d, e on t4 (P: 0, 5, NULL; Q: -3, -1)
+--My answer (worked in Excel):
+--  company | a | b | c | d    | e
+--  P       | 3 | 1 | 5 | 5    | 3
+--  Q       | 2 | 0 | 0 | NULL | 2
+--Wrong cell:
+--  P a = 2, not 3 (CONCEPT: COUNT(value) skips the NULL row; only 0 and 5 are counted)
+--Working note: in column c, P's NULL row gives 0 (NULL > 0 is not true, so it goes to ELSE 0), not SKIP.
+--  Same total, but the step matters.
+--Correct:
+--  company | a | b | c | d    | e
+--  P       | 2 | 1 | 5 | 5    | 3
+--  Q       | 2 | 0 | 0 | NULL | 2
+--Traps I got right: e = COUNT(... ELSE 0) counts every row; Q d = SUM of nothing is NULL; Q b = COUNT of nothing is 0.
+
+--Proof:
+DROP TABLE IF EXISTS t4;
+CREATE TABLE t4 (company TEXT, value REAL);
+INSERT INTO t4 VALUES ('P', 0), ('P', 5), ('P', NULL), ('Q', -3), ('Q', -1);
+
+SELECT	company,
+		COUNT(value)                                    AS a,
+		COUNT(CASE WHEN value > 0 THEN 1 END)           AS b,
+		SUM(CASE WHEN value > 0 THEN value ELSE 0 END)  AS c,
+		SUM(CASE WHEN value > 0 THEN value END)         AS d,
+		COUNT(CASE WHEN value > 0 THEN 1 ELSE 0 END)    AS e
+FROM t4
+GROUP BY company
+ORDER BY company;
+
+
+--Q2 (30/30): for each company, loss years (count) and total amount lost (bn, 1 dp, 0 not NULL),
+--most negative first, then company A→Z
+--My answer (correct: COUNT pattern for the count, SUM ... ELSE 0 pattern for the amount, sorted on the raw SUM)
+SELECT	company ,
+		COUNT(CASE WHEN value<0 THEN 1 END ) AS loss_years,
+		ROUND(SUM(CASE WHEN value<0 THEN value ELSE 0 END )/1e9,1) AS total_losses_bn
+FROM		financials_clean 
+WHERE	line_item ='net_income'
+GROUP BY		company 
+ORDER BY		SUM(CASE WHEN value<0 THEN value ELSE 0 END ) ASC, company ASC;
+
+
+--Q3 (26/30): COUNT(CASE WHEN value > 50e9 THEN 1 ELSE 0 END) AS big_years. What does it show, why, two fixes.
+--My answer (explanation and both fixes correct; missing the number itself: 5 for every company,
+--because every row gives 1 or 0 and COUNT counts all five):
+/*
+ * so with this syntax, the issue is that else results in 0, and count will add up 0 too. 
+ * so this will not help in identifying the goal. rather, there shoulud be no else. 
+ * in this case, it will show the value > 50bn as 1 and value <= 50bn as 0, and count
+ * will count 1 and 0. so if a company has one result as 1, and another as 0, 
+ * the result will be 2, which is wrong. 
+ * therefore the correct syntax would be : 
+ * COUNT(CASE WHEN value > 50e9 THEN 1 END) AS big_years
+ * with this, the values below 50e9 will be simply skipped. 
+ * another correct version : 
+ * SUM(CASE WHEN value > 50e9 THEN 1 ELSE 0 END) AS big_years
+ * Here, since it is the sum, the cells with 0, will not increase the total. so one with 
+ * 1, and another with 0, will result as 1+0 = 1. 
+ */
+
