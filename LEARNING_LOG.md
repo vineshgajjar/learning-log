@@ -2,6 +2,15 @@
 
 Daily notes while learning SQL, Python and Power BI on Canadian and US financial statement data.
 
+## 2026-12-08 · Task 4 · Weak-spot retests
+
+- **Result:** Retest 1: 61/100 (HAVING needs an aggregate and GROUP BY column passed). Retest 2: 50/100 (COUNT vs SUM failed). Retest 3: 92/100, passed. All three task 4 weak spots closed.
+- **Broke / fixed:** `COUNT(CASE … ELSE 0 END)` counted every row, because 0 isn't NULL. `SUM(CASE … THEN 1 END)` gave NULL when nothing matched. **Fix:** one pattern per job: count with `COUNT(CASE WHEN … THEN 1 END)`, add amounts with `SUM(CASE WHEN … THEN value ELSE 0 END)`.
+- **Learned:** COUNT never returns NULL (COUNT of nothing = 0); SUM, AVG, MIN and MAX of nothing return NULL. A bare column is one that's neither in GROUP BY nor inside an aggregate.
+- **Still confused:** nothing on task 4. Watch: time limits (overran three tests) and copying slips from working to answer.
+- **LinkedIn idea:** "64 → 61 → 50 → 92: what fixed my COUNT vs SUM mistakes was one pattern per job, not more explanation."
+
+
 ## 2026-12-07 · Task 4 · HAVING, NULLs, CASE WHEN
 
 - **Learned:** WHERE filters rows, HAVING filters groups; written vs processing order; IN and BETWEEN; IS NULL / IS NOT NULL; COUNT(*) vs COUNT(col); COALESCE; CASE WHEN; counting with COUNT(CASE … THEN 1 END).
