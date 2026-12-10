@@ -2,6 +2,21 @@
 
 Daily notes while learning SQL, Python and Power BI on Canadian and US financial statement data.
 
+
+## 2026-12-09 · Test · Tasks 1–4
+
+- **Result:** 61/100 (pass mark 80, not passed), 47 of 50 minutes. Retest 2026-12-10.
+- **Broke / fixed:**
+  - `COUNT(fiscal_year)` next to `AVG(value)` said 3 years when AVG used 2. **Fix:** count the same column that's inside the AVG: `COUNT(value)`.
+  - Data-quality check with no HAVING returned all 25 pairs. **Fix:** "return only" means a filter; the HAVING is the check.
+  - Predicted NULL for a COUNT. **Fix:** COUNT never returns NULL; nothing to count = 0.
+  - GROUP BY with no aggregate. **Fix:** no aggregate, no GROUP BY.
+  - `AND fiscal_year = 2023 OR fiscal_year = 2025` pulled in every line item for 2025. **Fix:** AND runs before OR; use BETWEEN or IN.
+- **Learned:** a 0-row check proves nothing until its flipped version returns the full count (0 + 25 = 25). GROUP BY can't show a pair with no rows; find it one level up with `COUNT(DISTINCT line_item)` per company.
+- **Still confused:** nothing on the concepts. Watch: reading and copying slips (swapped labels, cells pasted from Excel).
+- **LinkedIn idea:** "My query ran, my test passed on the real data, and it was still wrong: COUNT(fiscal_year) vs COUNT(value) only shows up when a NULL arrives."
+
+
 ## 2026-12-08 · Task 4 · Weak-spot retests
 
 - **Result:** Retest 1: 61/100 (HAVING needs an aggregate and GROUP BY column passed). Retest 2: 50/100 (COUNT vs SUM failed). Retest 3: 92/100, passed. All three task 4 weak spots closed.
