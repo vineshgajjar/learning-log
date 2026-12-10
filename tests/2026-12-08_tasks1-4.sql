@@ -1,1 +1,224 @@
--- Start: HH:MM
+-- Start: HH:MM 10:08 AM
+
+--Q1
+
+SELECT	fiscal_year , ROUND(value/1e9,1) AS net_income_bn
+FROM		financials_clean 
+WHERE line_item ='net_income'
+	AND company = 'JPM'
+	AND fiscal_year >2021
+GROUP BY fiscal_year 
+ORDER BY fiscal_year DESC;
+
+--Q2
+
+SELECT company, ROUND(value/1e9,2) AS net_income_bn
+FROM financials_clean 
+WHERE	line_item ='net_income'
+	AND fiscal_year =2025
+ORDER BY value ASC
+LIMIT 1
+OFFSET 1;
+
+--Q3
+
+SELECT	company, 
+		ROUND(AVG(value)/1e9,1) AS avg_equity_bn, 
+		COUNT(fiscal_year) AS years_used
+FROM financials_clean 
+WHERE line_item ='total_equity'
+GROUP BY company
+ORDER BY AVG(value) DESC;
+
+
+--Q4
+SELECT	company, 
+		line_item ,
+		COUNT(*) AS row_count,
+		COUNT(CASE WHEN value IS NOT NULL THEN 1 END) AS value_count
+FROM		financials_clean 
+GROUP BY company , line_item 
+ORDER BY		company  ASC, line_item ASC;
+
+
+--Q5
+
+SELECT	company ,
+		COUNT(CASE WHEN value >10e9 THEN 1 END) AS big_years,
+		ROUND(SUM(CASE WHEN value>10e9 THEN value ELSE 0 END )/1e9,1) AS big_years_ni_bn
+FROM		financials_clean 
+WHERE 	line_item ='net_income'
+GROUP BY		company 
+ORDER BY		COUNT(CASE WHEN value >10e9 THEN 1 END) DESC, company ASC;
+
+
+--Q6
+
+--excel
+
+
+--Q7:
+
+/*
+ * Bugs:written in excel. 
+ */
+
+--Corrected query:
+
+SELECT company, ROUND(AVG(value) / 1e9, 1) AS avg_rev_bn
+FROM financials_clean
+WHERE line_item = 'revenue' AND fiscal_year>2022
+GROUP BY company
+HAVING AVG(value) > 50e9
+ORDER BY AVG(value) DESC;
+
+
+
+--Q8:
+/*
+ * Q8. Explain (10). Your Q4 check returns 0 rows. Why doesn't that prove the data is complete? Write the query you'd run to prove the check works, and say how many rows it should return (5 companies × 5 line items × 5 years).
+ * i dont understand the quesiton. if the check runs 0 rows, then that means the query is wrong, because in the q4 query we wrote for the total rows of each companyxlineitem bucket. so 5 years means that the raw figure of count(*) should show 5, if there is less than 5 then one or more year is missing (talking about row count)
+ * value count shows that the cells have value or is null. if there is null, then the value count cell will be 4 or less too. so we know that the row of say jmp revenue 2023 exists but there is no data. lets find the data. simple. 
+ * so in either case i cant understand. if the result shows 0 rows that means the syntax is wrong. Q4 asked for non null values. not the IS NULL values. if used IS NULL and then we get 0 rows, then we need to check more. are oyu talking about that ? thats opposite of the search / syntax we did. 
+ * lets discuss..
+ */
+
+--END Time : 10:55 AM
+
+
+-- =====================================================
+-- MARKING · 2026-12-09 · 61/100 (pass mark 80, not passed)
+-- Time: 10:08–10:55, 47 of 50 min
+-- =====================================================
+
+-- Q1 (6/10) · concept error + slip
+-- Q: JPM net income FY2022–2025, both included, in bn 1 dp, newest first
+-- mine:    GROUP BY fiscal_year          (no aggregate → value is a bare column; PostgreSQL would error)
+-- mine:    AND fiscal_year > 2021        (no upper bound; breaks when FY2026 is added)
+-- why: no aggregate, no GROUP BY (rule 21). Use BETWEEN for "from X to Y, both included".
+SELECT fiscal_year, ROUND(value / 1e9, 1) AS net_income_bn
+FROM financials_clean
+WHERE line_item = 'net_income'
+  AND company = 'JPM'
+  AND fiscal_year BETWEEN 2022 AND 2025
+ORDER BY fiscal_year DESC;
+
+-- Q2 (10/10) ✓
+
+-- Q3 (10/15) · concept error
+-- Q: average total equity per company + number of years used, highest first
+-- mine:    COUNT(fiscal_year) AS years_used
+-- why: AVG skips NULLs, so the count beside it must skip them too.
+--      100, NULL, 120 → AVG = 110 from 2 years; COUNT(fiscal_year) says 3.
+--      Count the same column that's inside the AVG.
+SELECT company,
+       ROUND(AVG(value) / 1e9, 1) AS avg_equity_bn,
+       COUNT(value) AS years_used
+FROM financials_clean
+WHERE line_item = 'total_equity'
+GROUP BY company
+ORDER BY AVG(value) DESC;
+
+-- Q4 (4/10) · missed requirement
+-- Q: return ONLY company/line_item pairs with a missing year or a NULL value
+-- mine:    no HAVING → returned all 25 pairs
+-- why: the HAVING is the check. Without it, it's a report. Expected 0 rows, got 25: that was the clue.
+SELECT company, line_item,
+       COUNT(*) AS row_count,
+       COUNT(value) AS value_count
+FROM financials_clean
+GROUP BY company, line_item
+HAVING COUNT(*) < 5 OR COUNT(value) < 5
+ORDER BY company ASC, line_item ASC;      -- 0 rows
+
+-- Q5 (15/15) ✓
+
+-- Q6 (4/15) · 1 concept error + 3 slips
+-- mine (final): only A → 2 | 1 | 40 | 0 | NULL
+/*
+ Working (pre-HAVING, from Excel), with corrections:
+ company | a | b | c    | d    | e
+ A       | 2 | 1 | 40   | 20   | NULL → 0   (concept: COUNT never returns NULL)
+ B       | 2 | 2 | -10  | -5   | 1    → 2   (slip: 0 <= 0 is true)
+ C       | 2 | 0 | NULL | 0    | NULL → 0   (concept: COUNT never returns NULL)
+
+ HAVING COUNT(value) < 2 keeps A (1) and C (0); drops B (2).
+ Slip: dropped C in a hurry (b = 0 < 2).
+ Slip: A's d copied as 0; Excel formula shifted on paste. Working said 20.
+
+ Correct output:
+ company | a | b | c    | d    | e
+ A       | 2 | 1 | 40   | 20.0 | 0
+ C       | 2 | 0 | NULL | 0.0  | 0
+*/
+DROP TABLE IF EXISTS t5;
+CREATE TABLE t5 (company TEXT, fiscal_year INTEGER, value INTEGER);
+INSERT INTO t5 VALUES
+  ('A', 2024, 40), ('A', 2025, NULL),
+  ('B', 2024, -10), ('B', 2025, 0),
+  ('C', 2024, NULL), ('C', 2025, NULL);
+
+SELECT company,
+       COUNT(*)                               AS a,
+       COUNT(value)                           AS b,
+       SUM(value)                             AS c,
+       AVG(COALESCE(value, 0))                AS d,
+       COUNT(CASE WHEN value <= 0 THEN 1 END) AS e
+FROM t5
+GROUP BY company
+HAVING COUNT(value) < 2
+ORDER BY company;
+
+-- Q7 (12/15) · bug 1 partly missed
+/*
+ My bug table (from Excel):
+ 1. WHERE fiscal year is 2023 or 2025; question asks for 2023–2025.
+    Effect: skips 2024. Fix: fiscal_year IN (2023, 2024, 2025) or > 2022.
+ 2. HAVING left side divides by 1e9 but right side is 50e9.
+    Effect: unit mismatch (80 vs 50,000,000,000), so 0 rows. Fix: AVG(value) > 50e9.
+ 3. ORDER BY rounded alias. 5.77 bn and 5.78 bn both round to 5.8 → tie, order not reliable.
+    Fix: ORDER BY AVG(value) DESC.
+
+ Missed (−3): AND runs before OR, so the WHERE means
+   (revenue in 2023) OR (ANY line item in 2025)
+ → FY2025 total assets, equity, net income all go into "average revenue".
+*/
+SELECT company, ROUND(AVG(value) / 1e9, 1) AS avg_rev_bn
+FROM financials_clean
+WHERE line_item = 'revenue'
+  AND fiscal_year BETWEEN 2023 AND 2025
+GROUP BY company
+HAVING AVG(value) > 50e9
+ORDER BY AVG(value) DESC;
+
+-- Q8 (0/10) · not answered
+/*
+ Q4 returns 0 rows. Why isn't that proof the data is complete?
+ 1. A broken check also returns 0 rows (typo in a WHERE, > instead of <).
+    0 rows is a valid result, not a syntax error. Syntax errors stop with a message.
+ 2. GROUP BY only builds buckets from rows that exist. A pair with NO rows
+    (e.g. a line item never loaded for a company) has no bucket, so it can't appear.
+ Proof: flip the condition. Every pair is either complete or has a gap,
+ so check + flip must add up to 25. Broken query: 0 + 0 ≠ 25 → exposed.
+*/
+-- Flip of Q4: should return 25 rows (5 companies × 5 line items)
+SELECT company, line_item,
+       COUNT(*) AS row_count,
+       COUNT(value) AS value_count
+FROM financials_clean
+GROUP BY company, line_item
+HAVING COUNT(*) = 5 AND COUNT(value) = 5
+ORDER BY company ASC, line_item ASC;      -- 25 rows
+
+-- Catches a whole missing pair: one level up
+SELECT company, COUNT(DISTINCT line_item) AS line_items
+FROM financials_clean
+GROUP BY company
+HAVING COUNT(DISTINCT line_item) < 5;     -- 0 rows (prove it with = 5 → 5 rows)
+
+
+
+
+
+
+
