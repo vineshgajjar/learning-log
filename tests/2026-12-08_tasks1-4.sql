@@ -218,6 +218,149 @@ HAVING COUNT(DISTINCT line_item) < 5;     -- 0 rows (prove it with = 5 → 5 row
 
 
 
+-- =====================================================
+-- RETEST 1 · 2026-12-10
+-- Start: 18:47
+-- =====================================================
+
+--Q1
+
+SELECT	company,
+		ROUND(AVG(value)/1e9,1) AS avg_ni_bn,
+		count(DISTINCT line_item ) AS values_used
+FROM 	financials_clean 
+WHERE fiscal_year IN (2024,2025)
+	AND line_item ='net_income'
+GROUP BY company 
+ORDER BY AVG(value) ASC;
+
+
+--Q2
+
+--Excel
+
+--Q3a
+
+SELECT	company ,
+		COUNT(DISTINCT line_item) AS line_items
+FROM		financials_clean 
+GROUP BY company 
+HAVING 	COUNT(DISTINCT line_item)<5
+ORDER BY company ASC;
+
+--Above syntax shows that if ther are any compnaie that have fewer than the stated line items in the question, then it will show. the output is 0 as expected. 
+
+--Q3b
+SELECT	company , 
+		COUNT(DISTINCT line_item) AS line_items
+FROM		financials_clean  
+GROUP BY company 
+ORDER BY		company ASC;
+
+--THis shows that total line items within each company is 5. So even if the stated number in the question is wrong, we know here that all the companies have 5 line items each. this above query was to check and show how many rows it should return. so 5 rows each line item. And in Q3a all line items were 5, having <5 proved that ther is no company that has a missing line item. 
+
+--Q3c
+
+/*
+ * In one sentence: why can't a GROUP BY company, line_item check find a whole missing line item?
+ * Answer: if we do this, then if there is a line item missing, say, revenue for RBC, it will not show in the count, since there is no row anyways. the row for rbc x line_item is non existent. simple. so we wont be able to check. 
+ */
+
+--Q4
+
+SELECT 	company, 
+		line_item, 
+		ROUND(value / 1e9, 1) AS value_bn
+FROM financials_clean
+WHERE company = 'JPM' 
+	AND line_item = 'revenue' OR line_item = 'net_income' AND fiscal_year = 2025
+GROUP BY line_item
+ORDER BY line_item ASC;
+
+/*
+ * Bugs: 
+ * 1) ANd OR sequencing problem. because it is rev or ni and fiscal year, it will take, ni and fiscal year, or rev. so rev can be any year mostlikely the first year. so the number will be wrong. although the result looks correct. 
+ * 2) Group BY is not needed. even if we make a group the thing is, it will be a group of line items. so rev group which has all the 5 companies. and that just adds more things we dont need a group for this. 
+ */
+
+SELECT	company ,
+		line_item ,
+		ROUND(value/1e9,1) AS value_bn
+FROM		financials_clean 
+WHERE	fiscal_year =2025
+	AND company ='JPM'
+	AND line_item IN ('revenue','net_income') 
+ORDER BY line_item ASC;
+
+--END TIME : 19:20
+
+
+
+-- =====================================================
+-- MARKING · RETEST 1 · 66/100 (pass mark 80, not passed)
+-- =====================================================
+
+-- R1 (12/20) · concept error
+-- mine:    COUNT(DISTINCT line_item) AS values_used   (always 1: WHERE keeps only net_income)
+-- why: "values that went into AVG(value)" = COUNT(value). Count the same column that's inside the AVG.
+SELECT company,
+       ROUND(AVG(value) / 1e9, 1) AS avg_ni_bn,
+       COUNT(value) AS values_used
+FROM financials_clean
+WHERE line_item = 'net_income'
+  AND fiscal_year IN (2024, 2025)
+GROUP BY company
+ORDER BY AVG(value) ASC;
+
+-- R2 (15/30) · 1 concept error + 1 slip
+/*
+ mine: only S | revenue | 2 | 1 | 60 | -
+ correct:
+ company | line_item  | n_rows | n_vals | avg_v | big
+ R       | net_income | 2      | 0      | NULL  | 0
+ S       | revenue    | 2      | 1      | 60.0  | 0
+  - R net_income dropped (slip, in a hurry; working had it right): n_vals 0 < n_rows 2 is TRUE → kept. An all-NULL group still exists.
+ - big "-": COUNT never returns NULL or blank → 0.
+ Right: R revenue dropped (2 < 2 false); S net_income absent (no rows, no bucket).
+*/
+
+-- R3 (20/25) · (b) partial
+-- mine (b): no HAVING; listed all counts
+-- why: the proof flips the condition, so it also tests the HAVING. Check 0 + flip 5 = 5 companies.
+SELECT company, COUNT(DISTINCT line_item) AS line_items
+FROM financials_clean
+GROUP BY company
+HAVING COUNT(DISTINCT line_item) = 5
+ORDER BY company ASC;                     -- 5 rows
+
+-- R4 (19/25) · bug effects partly missed
+/*
+ Bug 1: WHERE = (JPM AND revenue, any year) OR (net_income AND 2025, ANY company)
+        → 5 JPM revenue rows + 5 companies' FY2025 net income = 10 rows.
+ Bug 2: GROUP BY with no aggregate squashes 10 rows into 2; company and value come
+        from an arbitrary row in each group. That's why the wrong result looked right.
+ Corrected query above: full marks.
+*/
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 
