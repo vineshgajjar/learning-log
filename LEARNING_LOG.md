@@ -3,6 +3,22 @@
 Daily notes while learning SQL, Python and Power BI on Canadian and US financial statement data.
 
 
+## 2026-12-12 · Test · Tasks 1–4 retests
+
+- **Result:** Retest 1: 66/100 (2026-12-10). Retest 2: 85/100, passed (2026-12-12). Task 5 done: 61 → 66 → 85.
+- **Broke / fixed in retest 1:**
+  - Used `COUNT(DISTINCT line_item)` next to an AVG because I'd just practised it. **Fix:** the count beside `AVG(value)` is `COUNT(value)`.
+  - Dropped an all-NULL group in a prediction (second time). **Fix:** its rows exist, so it has a bucket; `COUNT(value)` = 0 and HAVING tests it like any other.
+  - Wrote "-" for a COUNT. **Fix:** COUNT is always a number; nothing counted = 0.
+  - Proved a check by listing counts. **Fix:** flip the condition; check + flip = total groups (0 + 25 = 25).
+- **Retest 2:** all four fixed (full marks on the NULL prediction). Lost marks only for missing parts:
+  - Didn't write the output rows or the flip's row count (25). **Fix:** when a question asks for a number, write the number; predict it before running.
+  - Gave what to run instead of why. **Fix:** a "reason" says why the result isn't proof (a broken check also returns 0 rows; a missing year has no bucket).
+- **Learned:** a test question format with a spec card (columns, keep, sort, expected rows) and 2 minutes for questions before the clock.
+- **Still confused:** nothing on the concepts. Watch: answering every part, especially "state the number".
+- **LinkedIn idea:** "61 → 66 → 85: what changed between my SQL retests wasn't more practice, it was clearer questions and rereading mine."
+
+
 ## 2026-12-09 · Test · Tasks 1–4
 
 - **Result:** 61/100 (pass mark 80, not passed), 47 of 50 minutes. Retest 2026-12-10.

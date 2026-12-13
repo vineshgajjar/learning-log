@@ -344,24 +344,103 @@ ORDER BY company ASC;                     -- 5 rows
 
 
 
+-- =====================================================
+-- RETEST 2 · 2026-12-12
+-- Start: 15:55
+-- =====================================================
 
 
+--Q1: 
+DROP TABLE IF EXISTS t8;
+CREATE TABLE t8 (company TEXT, fiscal_year INTEGER, value INTEGER);
+INSERT INTO t8 VALUES
+  ('K', 2023, 100), ('K', 2024, NULL), ('K', 2025, 140),
+  ('L', 2023, 50),  ('L', 2024, 70),   ('L', 2025, 90),
+  ('M', 2023, NULL), ('M', 2024, NULL), ('M', 2025, NULL);
+
+SELECT * FROM t8;
+
+SELECT	company,
+		AVG(value) AS avg_value,
+		count(value) AS values_used,
+		count(*) AS total_rows
+FROM		t8
+GROUP BY company 
+HAVING count(*) - count(value) >=1
+ORDER BY company ASC;
 
 
+--Q2:
 
+--In excel
 
+--Q3a:
+SELECT	company,
+		fiscal_year,
+		count(value) AS values_found
+FROM		financials_clean 
+GROUP BY		company , fiscal_year 
+HAVING COUNT(value)<5
+ORDER BY  company ASC, fiscal_year ASC;
 
+--Q3b:
+SELECT	company,
+		fiscal_year,
+		count(value) AS values_found
+FROM		financials_clean 
+GROUP BY		company , fiscal_year 
+HAVING COUNT(value)=5
+ORDER BY  company ASC, fiscal_year ASC;
 
+--Q4:
+SELECT company, fiscal_year, COUNT(value) AS values_found, COUNT(fiscal_year)
+FROM financials_clean
+GROUP BY company, fiscal_year
+HAVING COUNT(value) = 5;
 
+/*
+ * Is that proven by this result alone? Answer yes or no, plus 2 reasons.
+ * Answer : No, simply not by that. Have to do two other things to be sure. One is to do change in the having
+ * having count(value) =5 so we know for sure that there are 5 in all the years. 
+ * for number of years,  maybe we do a new query altogether: This below one proves that there are 5 distinct fiscal years for each company
+ * SELECT company,  COUNT(DISTINCT fiscal_year)
+ * FROM financials_clean
+ * GROUP BY company;
+ * and the earlier one proves that each year has all the 5 values of line items. 
+ * so 5 companies, yes , 5 fiscal years proved yes, and 5 line items with values proved yes. 
+ *
+ */
 
+-- END: 16:20
 
+-- =====================================================
+-- MARKING · RETEST 2 · 85/100 (pass mark 80, PASSED)
+-- Time: 15:55–16:20, 25 of 30 min
+-- =====================================================
 
+-- Q1 (20/25) · output not submitted
+-- query right: COUNT(value) beside AVG; HAVING keeps the all-NULL company M
+/*
+ company | avg_value | values_used | total_rows
+ K       | 120.0     | 2           | 3
+ M       | NULL      | 0           | 3
+*/
 
+-- Q2 (30/30) ✓
+/*
+ company | n_rows | n_vals | total | avg_v | losses
+ B       | 2      | 0      | NULL  | NULL  | 0
+ C       | 2      | 2      | 20    | 10.0  | 0
+ A dropped: losses = 1, not 0.
+*/
 
+-- Q3 (20/25) · row count for (b) not stated
+-- (b) returns 25 rows (5 companies × 5 years). Check 0 + flip 25 = 25.
 
-
-
-
-
-
-
+-- Q4 (15/20) · remedies given, not reasons
+/*
+ No. Two reasons:
+ 1. A broken check also returns 0 rows. Only the flip (HAVING COUNT(value) = 5 → 25 rows) proves it works.
+ 2. A year with NO rows has no bucket, so the check can't flag it.
+    Check one level up: GROUP BY company HAVING COUNT(DISTINCT fiscal_year) < 5.
+*/
