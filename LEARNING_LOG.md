@@ -3,6 +3,24 @@
 Daily notes while learning SQL, Python and Power BI on Canadian and US financial statement data.
 
 
+## 2026-12-15 · Task 6 · Keys and INNER JOIN
+
+- **Result:** Timed practice 84/100, passed (26 of 30 min). Lost marks on n_companies (counted rows, not companies) and an incomplete "why" for the 25-row join.
+- **Learned:** primary and foreign keys; proving a key is unique before joining (check + flip = total); INNER JOIN with table aliases; ON with several columns; GROUP BY a column from the joined table; tie-out with unit conversion (one WHEN per unit, ELSE NULL) and a ±0.5 million rounding tolerance; operator order (× before −).
+- **Built:** day06_inner_join.sql (Parts A–C, timed practice with marking). Tie-out of 5 hand-typed report figures against financials_clean: all 5 match.
+- **Broke / fixed:**
+  - Missing comma after `t.report_value` gave "near ".": syntax error". **Fix:** "SQL error or missing database" is the generic label; the word after "near" shows where SQLite gave up.
+  - Converted millions with `10e6`. **Fix:** `10e6` is ten million; one million is `1e6`.
+  - `t.report_value * t.report_unit` returned 0 with no error. **Fix:** SQLite treats text in arithmetic as 0; turn the unit word into a number with CASE first.
+  - `ELSE 0` in the unit CASE made a typo look like a full-value mismatch. **Fix:** ELSE NULL, so the row reads as "can't compare".
+  - `COUNT(f.value CASE WHEN …)` gave "near "CASE"". **Fix:** the CASE is what gets counted: `COUNT(CASE WHEN f.value < 0 THEN 1 END)`.
+  - `COUNT(f.company)` after a join gave 10 companies per sector (and 10 / 15 per currency in the test). **Fix:** after a join it counts rows; "how many companies" is `COUNT(DISTINCT f.company)`.
+  - `COUNT(DISTINCT f.fiscal_year)` gave 5 instead of 10 company-years. **Fix:** RBC 2021 and JPM 2021 are two rows, not a duplicate; DISTINCT only where the question means "different".
+- **Resolved:** why a duplicate key doubles rows with no error (each copy matches); why ON needs every key column (5 tie-out rows → 25 without line_item); INNER JOIN drops rows with no match.
+- **Still confused:** nothing on the concepts. Watch: COUNT vs COUNT(DISTINCT) after a join, and typing prediction answers into the SQL file, not only Excel.
+- **LinkedIn idea:** "38,762 × 'millions' = 0: SQLite multiplied my annual-report figure by a word and didn't complain."
+
+
 ## 2026-12-12 · Test · Tasks 1–4 retests
 
 - **Result:** Retest 1: 66/100 (2026-12-10). Retest 2: 85/100, passed (2026-12-12). Task 5 done: 61 → 66 → 85.
@@ -95,15 +113,12 @@ Daily notes while learning SQL, Python and Power BI on Canadian and US financial
   - CAST in SELECT didn't change the sort (pages still 144, 167, 56…). **Fix:** alias the CAST in SELECT (AS page_number) and ORDER BY the alias.
   - 'Intel' instead of 'INTC' returned zero rows. **Fix:** filter on company codes; full names live in companies.name.
   - A comma before AS gave a syntax error. **Fix:** AS goes straight after the thing it names; commas only separate columns.
-
-
 - **Still confused about:** nothing yet
 - **LinkedIn post idea:** "LIMIT 1 gave me the right answer for the wrong reason", or "DISTINCT hid my mistake"
 
 ## 2026-10-15 · Task 1 · Create your first database
 - **Learned:** SELECT, FROM, WHERE; AND conditions; aliases with AS; DISTINCT; checking a table's columns with PRAGMA table_info; integer vs decimal division (7/2 vs 7/2.0)
 - **Built:** practice.db in DBeaver with three tables (companies, financials_clean, tieout) imported from CSV; tieout values typed by hand from five annual reports
-
 - **Broke / fixed:**
   -  NVIDIA: used the fiscal 2026 10-K and recorded revenue (215,938) instead of cash from operations. **Fix:** took FY2025 "Net cash provided by operating activities" (64,089) from the Cash Flow Statement in the fiscal 2025 10-K, page 56.
   - JPMorgan: total assets came from the unaudited "Three-year summary" (page 46). **Fix:** same 4,424,900, but from the audited Consolidated balance sheets on page 167; corrected the report name to "JPMorgan Chase 2025 Form 10-K". **Lesson:** tie out to audited statements only.
@@ -112,7 +127,3 @@ Daily notes while learning SQL, Python and Power BI on Canadian and US financial
   - 'Net Income' returned zero rows with no error, because the stored value is net_income. **Fix:** run SELECT DISTINCT on a column before filtering on its text.
 - **Still confused about:** nothing yet
 - **LinkedIn post idea:** When SQL returns zero rows with no error, it can be hiding a mistake.
-
-
-
-
