@@ -376,3 +376,275 @@ WHERE	c.sector ='Banks'
 	AND t.company IS NULL 
 ORDER BY c.name ASC, f.fiscal_year ASC;
 
+
+-- EXTRA PRACTICE: p_ tables (made-up data)
+DROP TABLE IF EXISTS p_holdings;
+DROP TABLE IF EXISTS p_prices;
+DROP TABLE IF EXISTS p_funds;
+
+CREATE TABLE p_funds (fund TEXT PRIMARY KEY, name TEXT, type TEXT);
+CREATE TABLE p_holdings (fund TEXT, ticker TEXT, shares INTEGER, PRIMARY KEY (fund, ticker));
+CREATE TABLE p_prices (ticker TEXT PRIMARY KEY, price REAL);
+
+INSERT INTO p_funds VALUES
+    ('CEQ', 'Canadian Equity Fund', 'Equity'),
+    ('UEQ', 'US Equity Fund',       'Equity'),
+    ('TEC', 'Technology Fund',      'Equity'),
+    ('GRN', 'Green Energy Fund',    'Equity'),
+    ('BND', 'Global Bond Fund',     'Bond');
+
+INSERT INTO p_holdings VALUES
+    ('CEQ', 'RBC',  500),
+    ('CEQ', 'CNQ',  300),
+    ('CEQ', 'SHOP',  80),
+    ('UEQ', 'JPM',  200),
+    ('UEQ', 'NVDA',  50),
+    ('UEQ', 'AMZN',  60),
+    ('TEC', 'NVDA', 100),
+    ('TEC', 'INTC',  90),
+    ('BND', 'XBB',  400),
+    ('BND', 'ZAG',  250);
+
+INSERT INTO p_prices VALUES
+    ('RBC',  180),
+    ('CNQ',   45),
+    ('JPM',  240),
+    ('NVDA', 130),
+    ('INTC',  30),
+    ('XBB',   28),
+    ('TD',    80);
+
+
+---Practice Extra Question 1:
+
+/*
+ * 1: Three line plan : 
+ * a) From : p_funds
+ * b) Where : f.type='Equity'
+ * c) Filter detail : 
+ * i) Type Equity will be in WHERE Because we dont want to keep the bond funds. 
+ * ii) the ones with holdings less than 100, should be shown as 0. hence, we use this filter in ON.
+ * 
+ * 2: Answer by eye. 4 out of 5 funds are equity funds. so BND will vanish. 
+ * count will help count the holdings more than 100 shares. and since we want the ones under 100 as 0, we use filter ON to keep those too. 
+ * 3 columns : fund , name, and large holdings. 
+ * 4 rows : CEQ (2), GRN(0), TEC(0), UEQ(1)
+ */
+--Query : 
+
+SELECT	f.fund,
+		f.name,
+		COUNT(h.shares) AS large_holdings
+FROM p_funds AS f
+LEFT JOIN p_holdings AS h 
+	ON f.fund=h.fund
+	AND h.shares>100
+WHERE f.type='Equity'
+GROUP BY f.fund
+ORDER BY f.fund;
+	
+	
+--Extra Quesiton 2: Date Dec 17, 2026. Start time : 12:15 End Time : 12:25 
+
+/*
+ * Two companies dont have share price : AMZN and SHOP
+ * filter : Equity only, so we use it in where. we dont want to see the ones with no equity. 
+ * p.price IS NULL filter will be in the second ON. 
+ */
+
+SELECT	f.name,
+		h.ticker,
+		h.shares
+FROM		p_holdings AS h	
+INNER JOIN p_funds AS f
+	ON f.fund =h.fund
+LEFT JOIN	p_prices AS p
+	ON	h.ticker=p.ticker 
+WHERE f.type='Equity'
+	AND p.ticker IS null
+ORDER BY	 h.shares DESC;
+
+
+--Extra Quesiton 3: Start time : 12:43 End time : 12:48
+
+/*
+ * 5 columns
+ * 5 rows, one row for each fund, there is no filter so we direcly group the funds and then count the things needed to fill the rows. 
+ * BND,2,2,1,650
+ * CEQ,3,3,2,880
+ * GRN,1,0,0,NULL
+ * TEC,2,2,2,190
+ * UEQ,3,3,2,310 
+ */
+
+SELECT f.fund,
+       COUNT(*)        AS n1,
+       COUNT(h.ticker) AS n2,
+       COUNT(p.price)  AS n3,
+       SUM(h.shares)   AS total
+FROM p_funds AS f
+LEFT JOIN p_holdings AS h
+    ON h.fund = f.fund
+LEFT JOIN p_prices AS p
+    ON p.ticker = h.ticker
+GROUP BY f.fund
+ORDER BY f.fund ASC;
+
+
+-- RETEST: OUTER JOINS  2026-12-17     Start: 16:42       End:17:10
+
+-- Q1 (25) Write. Tables: financials_clean, companies, tieout
+-- Question: which FY2024 and FY2025 values of Canadian companies have no
+--           row in tieout?
+-- Columns:  name, fiscal_year, line_item, value
+-- Keep:     only companies with country 'Canada'; only fiscal years 2024
+--           and 2025; only values with no tieout row. A value that has a
+--           tieout row should not appear.
+-- Sort:     name A to Z, then fiscal_year newest first, then line_item A to Z
+-- Expect:   18 rows
+
+
+SELECT 	c.name ,
+		f.fiscal_year ,
+		f.line_item ,
+		f.value 
+FROM		financials_clean AS f
+LEFT JOIN companies AS c
+	ON f.company =c.company 
+LEFT JOIN	tieout AS t
+	ON	f.company =t.company 
+	AND f.fiscal_year =t.fiscal_year 
+	AND f.line_item =t.line_item 
+WHERE c.country ='Canada'
+	AND f.fiscal_year IN (2024,2025)
+	AND t.company IS null
+ORDER BY c.name ASC , f.fiscal_year DESC, f.line_item ASC;
+
+
+-- Q2 (25) Write. Tables: p_prices, p_holdings
+-- Question: for every stock priced above 40, how many funds hold 100 or
+--           more shares of it?
+-- Columns:  ticker, price, n_funds
+-- Keep:     only stocks with a price above 40. Show every one of those
+--           stocks, with 0 if no fund holds 100 or more shares of it.
+-- Sort:     n_funds highest first, then ticker A to Z
+-- Expect:   5 rows
+
+
+SELECT	p.ticker , p.price ,count(h.shares) AS n_Funds
+FROM	 	p_prices AS p
+LEFT JOIN	 p_holdings AS h
+	ON p.ticker =h.ticker 
+	AND h.shares >100
+WHERE p.price >40
+GROUP BY h.ticker 
+ORDER BY count(h.shares) DESC, h.ticker ASC;
+
+
+--In Q2 Not sure why TD goes away, it should be there, with price as 80, and n_funds as 0. i didnt use case when then else end, since count (h.shares) should do the same thing. and if i add that >100 filter in where, then i get 3 rows. not sure why. you said i should expect 5 rows. 
+
+-- Q3 (20) Predict every row and cell, in order. Don't run it.
+-- clients: client | region      trades: client | amount
+--          KIM    | West                KIM    | 100
+--          LEE    | West                KIM    | 50
+--          MAY    | East                LEE    | NULL
+--          ROY    | West                MAY    | 70
+--
+-- SELECT c.client, COUNT(*) AS n1, COUNT(t.client) AS n2,
+--        COUNT(t.amount) AS n3, AVG(t.amount) AS avg_amount
+-- FROM clients AS c
+-- LEFT JOIN trades AS t ON t.client = c.client
+-- WHERE c.region = 'West'
+-- GROUP BY c.client
+-- ORDER BY c.client DESC;
+
+/*
+ * 5 columns, 3 rows. 
+ * roy, 1,0,0,null
+ * lee, 1,1,0,null
+ * kim, 2,2,2,75
+ */
+
+-- Q4 (15) Find the 2 bugs. The query runs without an error.
+-- Goal: list every FY2025 value in financials_clean that has no row in
+--       tieout, showing its company code, line_item and value.
+--
+-- SELECT t.company, f.line_item, f.value
+-- FROM financials_clean AS f
+-- LEFT JOIN tieout AS t
+--     ON  f.company     = t.company
+--     AND f.fiscal_year = t.fiscal_year
+-- WHERE f.fiscal_year = 2025
+--   AND t.company IS NULL
+-- ORDER BY f.company ASC, f.line_item ASC;
+--
+-- Give: (a) each bug and why it's wrong
+--       (b) the corrected query
+--       (c) the row count before and after the fix (you may run both)
+
+/*
+ * Bugs : 
+ * 1a) tieout and financials clean should have one more on. which is ON f.line_item=t.line_item. if not, then sql will duplicate the rows. since it sees tries to match every row of the one table to another table's line item. Hence, it could even enter wrong fields in NULL Fields. therefore , need to match all the 3 common columns of both tables. 
+ * 1b) correct synatx below.
+ * 1c) before, 0 rows, since the reference is also wrong in select.
+ * 
+ * 2a) select shoulud have f.company, not t.company. this error shows NULL values to the 20 rows that dont have the values, since remembver tieout only has 5 values out of 25. so 20 show null. once fixed using f.company, it would show the full list. 
+ * 2b) correct syntax below.
+ * 2c) explained in 2a. before fix, it will show the column company, but will null values, after the fix, it will have proper names instead of null. 
+ */
+
+SELECT f.company, f.line_item, f.value
+FROM financials_clean AS f
+LEFT JOIN tieout AS t
+    ON  f.company     = t.company
+     AND f.fiscal_year = t.fiscal_year
+     AND f.line_item =t.line_item 
+ WHERE f.fiscal_year = 2025
+   AND t.company IS NULL
+ ORDER BY f.company ASC, f.line_item ASC;
+
+
+-- Q5 (15) Explain. Don't run it. Tables: p_funds, p_holdings
+-- Query A:
+-- SELECT f.fund, h.ticker, h.shares
+-- FROM p_funds AS f
+-- LEFT JOIN p_holdings AS h
+--     ON  h.fund = f.fund
+--     AND h.shares >= 300;
+--
+-- Query B: the same, but h.shares >= 300 is in WHERE instead of ON.
+--
+-- Give: (a) the number of rows A returns
+--       (b) the number of rows B returns
+--       (c) what happens to fund GRN in A and in B, and why (2-3 sentences)	
+
+
+/*
+ * a) This should show 6 rows. with bnd xbb, ceq cnq , ceq rbc showing number of shares. UEQ, TEX, GRN should show null null.  
+ * b) if the filter is located in where, then the rows with NULL will vanish, so it should have only 3 rows. 
+ * c) GRN would show in A because since the filter is located in ON, the unmatching rows still show, wiht just NULL in their cells., but vanish in B because where runs on the entire final result, so it says that only show the ones with >=300 holdings. nothing else. A is useful, if we want to check what all are null, or if we want to count null then we can add one more thing in seletc with count. with B, it just ignores the values that dont conform to the filter. 
+ */
+
+-- MARKING: 86/100 (2026-12-17, 28 min). Passed.
+-- Q1 25/25.
+
+-- Q2 15/25. mine: h.shares > 100; GROUP BY h.ticker; ORDER BY ..., h.ticker
+SELECT p.ticker, p.price, COUNT(h.shares) AS n_funds
+FROM p_prices AS p
+LEFT JOIN p_holdings AS h
+    ON  p.ticker = h.ticker
+    AND h.shares >= 100
+WHERE p.price > 40
+GROUP BY p.ticker, p.price
+ORDER BY COUNT(h.shares) DESC, p.ticker ASC;
+-- why: h.ticker is NULL for unmatched stocks, so NVDA and TD became one group.
+
+-- Q3 20/20.
+
+-- Q4 12/15. mine: 0 rows "since the reference is also wrong in select"
+-- why: without line_item in ON, all 25 values match their company's one tieout
+--      row. None is NULL, so IS NULL finds 0. SELECT never changes the row count.
+
+-- Q5 14/15.
+-- why: in B, GRN's shares is NULL, and NULL >= 300 isn't true, so WHERE drops it.
+

@@ -2,6 +2,22 @@
 
 Daily notes while learning SQL, Python and Power BI on Canadian and US financial statement data.
 
+## 2026-12-17 · Task 7 · Outer joins
+
+- **Result:** Timed practice 44/100, not passed (2026-12-16). Retest 86/100, passed (2026-12-17, 28 of 30 min).
+- **Learned:** LEFT JOIN keeps every row of the FROM table; LEFT JOIN + `IS NULL` finds missing data; joining three tables; counting zeros with `COUNT(column)`; choosing ON or WHERE by asking "if a row fails, should it stay or go?"
+- **Built:** day07_outer_join.sql (exercises, timed practice and retest with marking, practice on three made-up fund tables). Tie-out coverage: 5 of 125 values checked (4%).
+- **Broke / fixed:**
+  - Put `financials_clean` in FROM for "every company, none = 0", so each company counted 25 years. **Fix:** FROM is the table whose rows must not get lost.
+  - Filtered `c.currency = 'USD'` in ON, which left 10 CAD values with a NULL name. **Fix:** ON attaches, WHERE removes.
+  - Put `IS NULL` in ON, so every price turned NULL. **Fix:** the join creates the NULLs, so test for them in WHERE.
+  - Left out GROUP BY and got 7 years out of 5. **Fix:** check the result against what's possible.
+  - Grouped by the right table's key, so TD merged into NVDA's row. **Fix:** use the FROM table's key in SELECT, GROUP BY and ORDER BY.
+  - Predicted NULL for a COUNT again. **Fix:** COUNT of nothing is 0; full marks on this in the retest.
+- **Resolved:** why a name can be NULL when every company has one (the row is attached only if every ON condition passes); when INNER and LEFT give the same result.
+- **Still confused:** nothing on the concepts. Watch: the right table's key outside ON, and "100 or more" = `>=`.
+- **LinkedIn idea:** "My query said 100% of the data was verified. The real figure was 4%: INNER JOIN had dropped the other 120 rows."
+
 
 ## 2026-12-15 · Task 6 · Keys and INNER JOIN
 
