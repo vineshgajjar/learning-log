@@ -238,3 +238,250 @@ ORDER BY break_type, fund, ticker;
 -- check:   7 + 3 + 3 = 13 breaks from Exercises 1 and 2
 -- also:    sort by the alias (break_type), not by a second copy of the CASE
 
+--Data for Timed Practice:
+
+-- ---------- Timed practice setup ----------
+
+DROP TABLE IF EXISTS test_ours;
+CREATE TABLE test_ours (
+    account  TEXT,
+    ticker   TEXT,
+    quantity INTEGER,
+    price    REAL
+);
+INSERT INTO test_ours VALUES
+('1001', 'BNS',  1500,  78.2046),
+('1001', 'CP',    900, 112.3371),
+('1001', 'ENB',  4000,  65.3724),
+('1001', 'FTS',  2200,  68.9145),
+('1001', 'SU',   3000,  58.4416),
+('1001', 'T',    5000,  22.6139),
+('2002', 'BNS',  2600,  78.2046),
+('2002', 'CP',   1200, 112.3371),
+('2002', 'MFC',  4500,  47.1828),
+('2002', 'NA',    800, 139.5562),
+('2002', 'SU',   2400,  58.4416),
+('2002', 'XIC',  6000,  48.3317),
+('3003', 'ENB',  3500,  65.3724),
+('3003', 'FTS',  1800,  68.9145),
+('3003', 'L',     500,  20.20),
+('3003', 'MFC',  7000,  47.1828),
+('3003', 'NA',    650, 139.5562),
+('3003', 'T',    3200,  22.6139),
+('3003', 'XIC',  9000,  48.3317);
+
+DROP TABLE IF EXISTS test_custodian;
+CREATE TABLE test_custodian (
+    account  TEXT,
+    ticker   TEXT,
+    quantity INTEGER,
+    price    REAL
+);
+INSERT INTO test_custodian VALUES
+('3003', 'MFC',  7000,  47.18),
+('1001', 'L',    2500,  20.00),
+('2002', 'SU',   2400,  58.44),
+('3003', 'T',    3203,  22.61),
+('1001', 'ENB',  4000,  65.37),
+('2002', 'FTS',   300,  68.91),
+('2002', 'CP',   1200, 115.90),
+('3003', 'XIC',  8100,  48.33),
+('1001', 'BNS',  1500,  78.20),
+('2002', 'ENB',  1500,  65.37),
+('3003', 'L',     500,  20.00),
+('2002', 'NA',    801, 139.56),
+('1001', 'T',    5000,  22.61),
+('3003', 'BNS',   700,  78.20),
+('1001', 'SU',   3300,  58.44),
+('2002', 'XIC',  6000,  48.33),
+('3003', 'ENB',  3500,  65.37),
+('2002', 'BNS',  2600,  78.20),
+('1001', 'FTS',  2200,  68.91),
+('3003', 'FTS',  1800,  68.91),
+('2002', 'MFC',  4500,  47.18);
+
+-- Setup check: expect 19 | 21
+SELECT (SELECT COUNT(*) FROM test_ours)      AS our_rows,
+       (SELECT COUNT(*) FROM test_custodian) AS custodian_rows;
+
+-- =====================================================
+-- TASK 7b TIMED PRACTICE (30 min, 100 marks, pass 80)
+-- Start time: 14:40
+-- =====================================================
+-- Tables: test_ours, test_custodian
+-- Columns in both: account, ticker, quantity, price
+-- One row = one ticker in one account. No duplicates.
+-- Market value = quantity * price
+
+-- Q1 (25 marks)
+-- Question: For positions in both files, which market values differ
+--           by 100 or more, in either direction?
+-- Columns:  account, ticker, our market value, custodian market value,
+--           difference (ours - custodian)
+-- Keep:     only positions in both files, and only those that differ
+--           by 100 or more
+-- Sort:     difference, lowest first (most negative at the top)
+-- Expect:   5 rows
+
+SELECT	COALESCE (o.account ,c.account ) AS account,
+		COALESCE (o.ticker, c.ticker ) AS ticker,
+		(o.quantity *o.price ) AS our_market_value,
+		(c.quantity *c.price ) AS custodian_market_value,
+		ABS((o.quantity *o.price )- (c.quantity *c.price )) AS difference
+FROM	test_ours AS o
+FULL JOIN test_custodian AS c
+	ON o.account =c.account 
+	AND o.ticker =c.ticker 
+WHERE ABS((o.quantity *o.price )- (c.quantity *c.price ))>100
+	AND o.quantity IS NOT NULL 
+	AND c.quantity IS NOT null
+ORDER BY difference ASC;
+
+-- Q2 (20 marks)
+-- Question: Which positions does the custodian have that we don't,
+--           where the custodian's market value is more than 50,000?
+-- Columns:  account, ticker, quantity, price, market value
+-- Keep:     only positions missing from our file, and only those
+--           worth more than 50,000
+-- Sort:     market value, smallest first
+-- Expect:   2 rows
+
+SELECT 	c.account , 
+		c.ticker ,
+		c.quantity ,
+		c.price ,
+		ABS(c.quantity *c.price) AS market_value
+FROM	test_custodian AS c
+LEFT JOIN test_ours AS o 
+	ON c.account =o.account 
+	AND c.ticker =o.ticker 
+WHERE ABS(c.quantity *c.price)>50000
+	AND ABS(o.quantity *o.price) IS NULL
+ORDER BY ABS(c.quantity *c.price) ASC;
+
+-- Q3 (25 marks)
+-- Question: What are all the quantity breaks and missing positions,
+--           from either side, in one list?
+-- Columns:  account, ticker (both always filled in), our quantity,
+--           custodian quantity, break type
+-- Types:    'Missing at custodian', 'Missing in our file', 'Quantity'
+-- Keep:     only breaks, no matched rows. Ignore prices completely.
+-- Sort:     account A-Z, then ticker A-Z
+-- Expect:   10 rows
+
+
+SELECT	COALESCE (o.account ,c.account ) AS account,
+		COALESCE (o.ticker ,c.ticker ) AS ticker,
+		o.quantity AS our_quantity,
+		c.quantity AS custodian_quantity,
+		CASE 
+			WHEN (c.ticker IS NULL OR c.account IS NULL) THEN 'Missing at custodian'
+			WHEN (o.ticker IS NULL OR o.account IS NULL) THEN 'Missing in our file'
+			WHEN (c.quantity <> o.quantity) THEN 'Quantity'
+		ELSE 	'Matched'
+		END AS break_type
+FROM	test_ours AS o
+FULL JOIN 	test_custodian AS c
+	ON	o.account =c.account 
+	AND o.ticker =c.ticker 
+WHERE break_type <> 'Matched'
+ORDER BY account ASC, ticker ASC;
+
+
+-- Q4 (16 marks) PREDICTION: do not run
+-- mini_o                        mini_c
+-- account | ticker | quantity   account | ticker | quantity
+-- A       | ENB    | 100        A       | ENB    | 100
+-- A       | RY     | 200        B       | RY     | 80
+-- B       | RY     | 50         B       | TD     | 30
+/*
+SELECT COALESCE(o.account, c.account) AS account,
+       COALESCE(o.ticker, c.ticker)   AS ticker,
+       o.quantity - c.quantity        AS qty_diff,
+       CASE
+           WHEN c.ticker IS NULL         THEN 'Missing at custodian'
+           WHEN o.quantity <> c.quantity THEN 'Quantity'
+           ELSE 'Matched'
+       END AS status
+FROM mini_o AS o
+FULL JOIN mini_c AS c
+    ON  c.account = o.account
+    AND c.ticker  = o.ticker
+ORDER BY account, ticker;
+*/
+-- Write every output row and every cell, in order.
+-- Write NULL where a cell is NULL.
+-- account | ticker | qty_diff | status
+
+/*
+ * A,ENB,0,Matched
+ * A,RY,NULL,Quantity
+ * B,RY,-30,Quantity
+ * B,TD,NULL,Quantity
+ * 
+ */
+
+-- Q5 (14 marks) FIND THE BUGS: do not run
+-- Goal: list every position in our file that the custodian
+--       doesn't have. The query below has 2 bugs.
+/*
+SELECT o.account, o.ticker, o.quantity
+FROM test_ours AS o
+LEFT JOIN test_custodian AS c
+    ON c.ticker = o.ticker
+WHERE o.ticker IS NULL
+ORDER BY o.account, o.ticker;
+*/
+-- For each bug: write the corrected line, and one sentence on
+-- why the original gives a wrong answer.
+-- Bug 1:
+-- Bug 2:
+
+/*
+ * Bugs : 
+ * 1a) Bug : Where o.ticker is NULL 
+ * 1b) Corrected line: WHERE c.ticker is NULL
+ * 1c) Why original gives wrong answer : So the original query tried to check the null rows. however, the from is our table, and left join is custodian. so if our table has x, but custodian table doesnt have x, that row will be null. so we need to check null in that custodian side. Here, SQL will check for null rows, and will show that there is not a single null row and wont show error.
+ * ON c.ticker = o.ticker
+ * AND c.account=c.ticker
+ * 2a) Bug : The ON has only one ON match i.e., ticker. Need to add one more which is account. 
+ * 2b) Corrected line: Add line under existing ON line. it should be : AND o.account = c.account
+ * 
+ * 2c) Why original gives wrong answer : So we have repeatedly seen that the two tables should have the names of the common columns matched in the ON line and under it with AND. Otherwise, SQL will try to match the data multiple times, and wherever there is a NULL value might even add a value there, giving duplicaiton / triplicaiton of data. which is wrong. 
+ */
+
+-- End time: 15:09
+
+-- =====================================================
+-- MARKING: 86/100, passed (29 of 30 min)
+-- =====================================================
+
+-- Q1 (15/25) · two slips
+-- mine:    ABS(...) AS difference      and      WHERE ABS(...) > 100
+-- why:     ABS hides which side has more; > drops L, which differs by exactly 100
+SELECT o.account,
+       o.ticker,
+       o.quantity * o.price AS our_market_value,
+       c.quantity * c.price AS custodian_market_value,
+       (o.quantity * o.price) - (c.quantity * c.price) AS difference
+FROM test_ours AS o
+INNER JOIN test_custodian AS c
+    ON  o.account = c.account
+    AND o.ticker  = c.ticker
+WHERE ABS((o.quantity * o.price) - (c.quantity * c.price)) >= 100
+ORDER BY difference;                                  -- 5 rows
+
+-- Q2 (20/20)
+-- Q3 (25/25)
+
+-- Q4 (14/16) · concept error: NULL in a comparison
+-- mine:    A,RY = Quantity               B,TD = Quantity
+-- correct: A,RY = Missing at custodian   B,TD = Matched
+-- why:     c.ticker IS NULL is checked first; NULL <> 30 is unknown, so B,TD
+--          falls to ELSE
+
+-- Q5 (12/14) · concept error in the reason for bug 2
+-- mine:    "wherever there is a NULL value might even add a value there"
+-- why:     a join never fills NULLs. On ticker alone, our 1001 CP matches the
+--          custodian's 2002 CP, so a missing position looks found (0 rows, not 2)
+

@@ -2,6 +2,23 @@
 
 Daily notes while learning SQL, Python and Power BI on Canadian and US financial statement data.
 
+
+## 2026-12-19 · Task 7b · Mini reconciliation
+
+- **Result:** Timed practice 86/100, passed first time (29 of 30 min).
+- **Learned:** FULL JOIN keeps unmatched rows from both tables; COALESCE fills in the key from whichever side has it; labelling each break with CASE; a price tolerance so rounding isn't a break; reading breaks in pairs to find the real cause.
+- **Built:** day07b_reconciliation.sql (three exercises and a timed practice, with marking). Two made-up position files of 33 rows each: 13 breaks found in one query.
+- **Broke / fixed:**
+  - Used LEFT JOIN for the full break list and got 10 breaks instead of 13. **Fix:** FULL JOIN, because LEFT JOIN drops positions that exist only in the custodian's file.
+  - Sorted by a second copy of the CASE with old labels. **Fix:** sort by the alias.
+  - Put ABS in the difference column and lost the sign. **Fix:** ABS goes in WHERE only.
+  - Wrote `> 100` for "100 or more" and lost a row. **Fix:** use `>=`, and compare my row count with the expected one.
+  - Predicted that `NULL <> 30` is true. **Fix:** it's unknown, so CASE falls to ELSE and labels a missing position "Matched".
+- **Resolved:** IS NULL tests the LEFT JOIN table, because only its columns turn NULL; why one mistake can show up as two breaks (BRK.B / BRK-B, or the wrong fund).
+- **Still confused:** what a missing ON column does. It doesn't fill NULLs; it matches the wrong rows. Watch: NULL in comparisons, and `>=` vs `>`.
+- **LinkedIn idea:** "Two position files, 33 rows each. The totals matched, and 13 breaks were hiding inside."
+
+
 ## 2026-12-17 · Task 7 · Outer joins
 
 - **Result:** Timed practice 44/100, not passed (2026-12-16). Retest 86/100, passed (2026-12-17, 28 of 30 min).
