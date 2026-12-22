@@ -3,6 +3,24 @@
 Daily notes while learning SQL, Python and Power BI on Canadian and US financial statement data.
 
 
+## 2026-12-22 · Task 8 · Subqueries
+- **Result:** Exercises 1–7 done; timed practice 68/100 (Dec 21), retest 78/100 (Dec 22). Subquery in FROM fixed (34/40); one "never" question carries into the task 9 self-test.
+- **Learned:** A WHERE subquery runs once and acts like a typed-in value or list, so I build it in 3 steps; the inner query needs its own filters; IN links two tables through the shared key, and showing columns from both needs a JOIN; NOT IN with one NULL in the list returns 0 rows; a subquery in FROM lets me group or filter on a calculated label and aggregate an aggregate; "never" questions test the client, not each order.
+- **Built:** sql/day08_subqueries.sql: warm-up, 7 exercises (including a break count by type on the 7b position files), timed practice and retest, each with marking.
+- **Broke / fixed:**
+  - Exercise 2: `value > 60e9` in the inner WHERE removed every year below 60 bn before the SUM, so only NVDA was left (1 row instead of 3).
+    - **Fix:** filter the total with HAVING, not the rows with WHERE.
+  - Exercise 4: no price tolerance, 'Quantity and price' below 'Quantity', and the comparison inside ABS (one direction only); the totals came to 36, then 11, before 13.
+    - **Fix:** `ABS(a - b) > 0.01`, most specific WHEN first, and check the total against the card.
+  - Timed practice Q5: `WHERE ticker NOT IN (Tech)` returned every account, because each one had at least one non-Tech trade.
+    - **Fix:** `account NOT IN (accounts that traded Tech)`.
+  - Retest Q2: built the list from the orders table, which dropped C7 (no orders) although the card said to include it.
+    - **Fix:** FROM the clients table with `client NOT IN (Crypto clients)`; follow the card, or write `-- assuming:`.
+- **Resolved:** Linking two tables without a JOIN (IN on the shared key); where a subquery goes (one value or a list in WHERE, a table of calculated rows in FROM).
+- **Still confused:** Nothing major. Watch that the card, not my judgement, decides which rows stay.
+- **LinkedIn idea:** "Which clients never bought crypto?" Two queries gave different answers: one checked each order, the other checked each client.
+
+
 ## 2026-12-19 · Task 7b · Mini reconciliation
 
 - **Result:** Timed practice 86/100, passed first time (29 of 30 min).
