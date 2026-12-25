@@ -3,6 +3,22 @@
 Daily notes while learning SQL, Python and Power BI on Canadian and US financial statement data.
 
 
+## 2026-12-25 · Task 9 · Self-test: joins and subqueries
+
+- **Result:** Self-test 72/100 (2026-12-22), retest 59/100 (2026-12-24), retest 2 77/100 (2026-12-25), none passed. Final check on the one open topic: passed, all values right (2026-12-25).
+- **Learned:** `COUNT(DISTINCT ...)` when a value repeats after a join; writing out the joined rows before predicting a result; every right-table filter goes in ON when the answer should show 0; an average inside a filter needs its own subquery.
+- **Built:** tests/2026-12-22_tasks6-8.sql (self-test, two retests and a final check with marking, plus practice on real net income data).
+- **Broke / fixed:**
+  - Counted companies, funds and portfolios without DISTINCT, so each was counted once per row. **Fix:** before every COUNT after a join, ask "can this value repeat?"
+  - Predicted 0 rows for an unmatched left row, and kept a key that was only in the right table. **Fix:** write the joined rows first, one left row at a time.
+  - Put AVG inside ON and got an error. **Fix:** calculate the average in a subquery with its own filters.
+  - Grouped by sector and company, so Banks appeared twice. **Fix:** group only by the words after "for each".
+  - Left one filter in WHERE, so Energy vanished instead of showing 0. **Fix:** move it to ON.
+- **Resolved:** GROUP BY removes repeats from the output labels, not from the rows inside each group; "never" questions start from the table that lists everyone (open since task 8).
+- **Still confused:** nothing on the concepts. Watch: DISTINCT after a join, answering every part, and comparing check queries with the final result.
+- **LinkedIn idea:** "My check query said 3. My final query said 5. Both were on my screen, and I didn't compare them."
+
+
 ## 2026-12-22 · Task 8 · Subqueries
 - **Result:** Exercises 1–7 done; timed practice 68/100 (Dec 21), retest 78/100 (Dec 22). Subquery in FROM fixed (34/40); one "never" question carries into the task 9 self-test.
 - **Learned:** A WHERE subquery runs once and acts like a typed-in value or list, so I build it in 3 steps; the inner query needs its own filters; IN links two tables through the shared key, and showing columns from both needs a JOIN; NOT IN with one NULL in the list returns 0 rows; a subquery in FROM lets me group or filter on a calculated label and aggregate an aggregate; "never" questions test the client, not each order.

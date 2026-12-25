@@ -991,15 +991,90 @@ ORDER BY p.desk;                   -- Balanced 2|1, Equity 3|4, Income 2|0
 -- correct: ORDER BY t.commission DESC
 
 
+-- =====================================================
+-- FINAL CHECK (2026-12-25): counting after a join
+-- Closed book: no AI, no notes, no scrolling up
+-- Time limit: 10 minutes | Pass: every value in the output is right
+-- Start time:14:18
+-- End time:14:23
+-- =====================================================
+
+-- SETUP: select from here to "END OF FINAL CHECK SETUP", then Alt + X
+-- All data is made up.
+DROP TABLE IF EXISTS fc_clients;
+CREATE TABLE fc_clients (client TEXT, branch TEXT);
+INSERT INTO fc_clients VALUES
+('C1','Calgary'),
+('C2','Calgary'),
+('C3','Montreal'),
+('C4','Toronto'),
+('C5','Toronto'),
+('C6','Toronto');
+
+DROP TABLE IF EXISTS fc_trades;
+CREATE TABLE fc_trades (trade_id INTEGER, client TEXT, ticker TEXT);
+INSERT INTO fc_trades VALUES
+(1,'C1','RY'),
+(2,'C1','RY'),
+(3,'C2','TD'),
+(4,'C2','RY'),
+(5,'C4','SHOP'),
+(6,'C4','SHOP'),
+(7,'C5','RY'),
+(8,'C5','TD'),
+(9,'C5','SHOP');
+
+-- Setup check, expect: 6 | 9
+SELECT (SELECT COUNT(*) FROM fc_clients) AS clients,
+       (SELECT COUNT(*) FROM fc_trades)  AS trades;
+-- ============ END OF FINAL CHECK SETUP ===============
 
 
+-- =====================================================
+-- F1 WRITE  | tables: fc_clients, fc_trades
+-- Question: For each branch, how many clients does it have, how many
+--           trades did they make, and how many securities did they
+--           trade?
+-- Columns:  branch,
+--           n_clients    (number of clients at the branch),
+--           n_trades     (number of individual trades),
+--           n_securities (number of securities traded, not trades)
+-- Keep:     all branches and all their clients, with or without
+--           trades; show 0 if there were none
+-- Sort:     branch A to Z
+-- Expect:   3 rows
+-- =====================================================
+-- F1 query:
+--count of clients per branch : 
+SELECT branch, COUNT(client )
+FROM fc_clients
+GROUP BY branch ; 
+
+--no of trades per client 
+SELECT c.branch , count(DISTINCT c.client) , count(t.trade_id ), COUNT(DISTINCT t.ticker)
+FROM	fc_clients AS c
+LEFT JOIN fc_trades AS t
+	ON c.client =t.client 
+GROUP BY c.branch 
+ORDER BY c.branch ASC;
 
 
+-- F1 output (after running), one line per row:
+/*
+ * Calgary	2	4	2
+ * Montreal	1	0	0
+ * Toronto	3	5	3
+ */
 
 
+-- ================ END OF FINAL CHECK =================
 
-
-
+-- =====================================================
+-- FINAL CHECK MARKING (2026-12-25): passed, 5 min, all 9 values right
+-- Task 9 closed
+-- =====================================================
+-- F1 mine: no column names   (slip)
+-- correct: AS n_clients, AS n_trades, AS n_securities
 
 
 
