@@ -761,3 +761,246 @@ LEFT JOIN financials_clean AS f
     AND f.line_item = 'net_income'
 GROUP BY c.sector
 ORDER BY c.sector ASC;
+
+
+
+-- =====================================================
+-- RETEST 2 (2026-12-25): joins and subqueries
+-- Closed book: no AI, no notes, no scrolling up
+-- Time limit: 20 minutes | Pass mark: 80/100
+-- Start time: 12:40
+-- End time:12:59
+-- =====================================================
+
+-- SETUP: select from here to "END OF RETEST 2 SETUP", then Alt + X
+-- All data is made up.
+DROP TABLE IF EXISTS r2_portfolios;
+CREATE TABLE r2_portfolios (portfolio TEXT, desk TEXT, currency TEXT);
+INSERT INTO r2_portfolios VALUES
+('P1','Equity','CAD'),
+('P2','Equity','USD'),
+('P3','Income','CAD'),
+('P4','Income','USD'),
+('P5','Balanced','CAD'),
+('P6','Balanced','USD'),
+('P7','Equity','CAD');
+
+DROP TABLE IF EXISTS r2_trades;
+CREATE TABLE r2_trades (trade_id INTEGER, portfolio TEXT, quantity INTEGER, commission REAL);
+INSERT INTO r2_trades VALUES
+(1,'P1',1500,40),
+(2,'P1',1000,25),
+(3,'P1',300,10),
+(4,'P2',2000,90),
+(5,'P2',800,30),
+(6,'P2',1200,60),
+(7,'P3',500,20),
+(8,'P3',900,15),
+(9,'P4',400,50),
+(10,'P4',950,35),
+(11,'P5',2500,45);
+
+-- Setup check, expect: 7 | 11
+SELECT (SELECT COUNT(*) FROM r2_portfolios) AS portfolios,
+       (SELECT COUNT(*) FROM r2_trades)     AS trades;
+-- ============= END OF RETEST 2 SETUP =================
+
+
+-- =====================================================
+-- S1 (35 points) WRITE  | tables: r2_portfolios, r2_trades
+-- Question: For each desk, how many portfolios does it have, and how
+--           many trades of 1,000 shares or more did they make?
+--           (shares = the quantity column)
+-- Columns:  desk,
+--           n_portfolios   (number of portfolios on the desk),
+--           n_large_trades (number of individual trades, not shares)
+-- Keep:     all desks and all their portfolios, with or without
+--           trades; show 0 if a desk made no large trades
+-- Sort:     desk A to Z
+-- Expect:   3 rows
+-- =====================================================
+
+-----1000 shares or more per portfolio 
+SELECT	portfolio , quantity 
+FROM r2_trades 
+WHERE quantity >=1000
+ORDER BY portfolio ASC;
+
+-----1000 shares or more per portfolio COUNT
+SELECT	portfolio , count(quantity )
+FROM r2_trades 
+WHERE quantity >=1000
+GROUP BY portfolio 
+ORDER BY portfolio ASC;
+
+---portfolio in each desk. 
+SELECT	desk ,portfolio 
+FROM r2_portfolios 
+ORDER BY desk ASC;
+
+---portfolio in each desk. COUNT
+SELECT	desk ,COUNT(portfolio)
+FROM r2_portfolios 
+GROUP BY desk 
+ORDER BY desk ASC;
+
+--Final
+SELECT p.desk, COUNT(p.portfolio) AS n_portfolios, COUNT(t.quantity) AS n_large_trades
+FROM	r2_portfolios AS p
+LEFT JOIN r2_trades AS t
+	ON	p.portfolio =t.portfolio 
+	AND t.quantity >=1000
+GROUP BY desk 
+ORDER BY desk ASC;
+
+-- =====================================================
+-- S2 (25 points) PREDICT, before running anything
+-- These tables are not in practice.db. Work from what you see.
+--
+-- teams         tickets
+-- team          ticket_id | team | hours
+-- ----          --------- | ---- | -----
+-- T1            1         | T1   | 4
+-- T2            2         | T1   | NULL
+-- T3            3         | T1   | 6
+--               4         | T2   | NULL
+--               5         | T8   | 3
+--
+--   SELECT a.team,
+--          COUNT(*)           AS n_rows,
+--          COUNT(k.ticket_id) AS n_tickets,
+--          COUNT(k.hours)     AS n_hours,
+--          SUM(k.hours)       AS total_hours
+--   FROM teams AS a
+--   LEFT JOIN tickets AS k
+--       ON k.team = a.team
+--   GROUP BY a.team
+--   ORDER BY a.team;
+--
+-- S2a (10 points): write the joined rows, before GROUP BY.
+--                  3 values per row: team, ticket_id, hours
+-- S2b (15 points): write the output of the query, in order.
+--                  5 values per row
+-- =====================================================
+-- S2a:
+/*
+ * team, ticket_id, hours
+ * T1,1,4
+ * T1,2,NULL
+ * T1,3,6
+ * T2,4,NULL
+ * T3,NULL,NULL
+ */
+
+
+-- S2b:
+/*
+ * team, n_rows, n_tickets,n_hours,total_hours
+ * T1,3,3,2,10
+ * T2,1,1,0,NULL
+ * T3,1,0,0,NULL
+ */
+
+
+
+-- =====================================================
+-- S3 (40 points) WRITE  | tables: r2_trades, r2_portfolios
+-- Question: Which trades in USD portfolios had a commission above
+--           the average commission of trades in USD portfolios?
+--           (average = per trade, not per portfolio)
+-- Columns:  trade_id, portfolio, desk, commission
+-- Keep:     only trades in USD portfolios that are above that average
+-- Sort:     commission highest first
+-- Expect:   2 rows
+--
+-- S3a (6 points): before running, how many trades go into that
+--                 average? Write the number.
+-- S3b (34 points): write the query.
+-- =====================================================
+-- S3a number (before running):
+/*
+ * There are 3 portfolios that as in USD currency : P2, P4, P6. 
+ * P2 has has 3 trades so their commission is : 90,30,60
+ * P4 has one trade with 50 as commission. 
+ * P6 has 0 trade with null as commission. so in avg it will be ignored. 
+ * avg will be : 57.5
+ * therefore we need to see the commission that is more than 57.5 which are P2 (trade id 4 : 90, trade id 6:60) p4 trade id 9 has 50 commission so since we need to keep the trades that are more than avg usd committion, p4 trade is 9 will also not show, and no p6 since no trade. 
+ */
+-- S3b query:
+
+--USD portfolios
+
+SELECT	portfolio 
+FROM	r2_portfolios 
+WHERE currency ='USD';
+
+--Average commission. 
+SELECT	trade_id , portfolio , commission 
+FROM r2_trades 
+WHERE	portfolio IN 	(SELECT	portfolio 
+						FROM	r2_portfolios 
+						WHERE currency ='USD')	
+	AND commission > (	SELECT AVG(commission) 
+						FROM r2_trades
+						WHERE portfolio IN (SELECT	portfolio 
+											FROM	r2_portfolios 
+											WHERE currency ='USD'))
+ORDER BY portfolio ASC;
+
+--final 
+SELECT	t.trade_id , p.portfolio , p.desk, t.commission
+FROM r2_portfolios AS p
+LEFT JOIN r2_trades AS t
+	ON 	p.portfolio =t.portfolio 
+WHERE	p.portfolio IN 	(SELECT	portfolio 
+						FROM	r2_portfolios 
+						WHERE currency ='USD')	
+	AND t.commission > (	SELECT AVG(commission) 
+						FROM r2_trades
+						WHERE portfolio IN (SELECT	portfolio 
+											FROM	r2_portfolios 
+											WHERE currency ='USD'))
+ORDER BY p.portfolio ASC;
+
+
+-- ================ END OF RETEST 2 ====================
+
+-- =====================================================
+-- RETEST 2 MARKING (2026-12-25): 77/100, 19 min, not passed
+-- S1 22 | S2 25 | S3a 0 | S3b 30
+-- Closed: LEFT JOIN prediction, subquery with its own filter
+-- Open:   COUNT(DISTINCT ...) after a join
+-- =====================================================
+
+-- S1 mine: COUNT(p.portfolio)   (concept)
+-- why: P1 and P2 repeat once per trade, so Equity showed 5, not 3
+SELECT p.desk,
+       COUNT(DISTINCT p.portfolio) AS n_portfolios,
+       COUNT(t.trade_id)           AS n_large_trades
+FROM r2_portfolios AS p
+LEFT JOIN r2_trades AS t
+    ON  t.portfolio = p.portfolio
+    AND t.quantity >= 1000
+GROUP BY p.desk
+ORDER BY p.desk;                   -- Balanced 2|1, Equity 3|4, Income 2|0
+
+-- S3a mine: an average (57.5) from 4 trades   (slip)
+-- correct: 5 trades (4, 5, 6, 9, 10); average 53
+
+-- S3b mine: ORDER BY p.portfolio ASC   (slip)
+-- correct: ORDER BY t.commission DESC
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
